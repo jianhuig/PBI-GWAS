@@ -1,6 +1,7 @@
 #!/usr/bin/env Rscript
 library(data.table)
 library(BEDMatrix)
+library(RNOmni)
 library(SurrogateRegression)
 
 ablation <- fread("ablation.csv", colClasses = c(f.eid = "character"))
@@ -19,9 +20,9 @@ x_holdout <- cbind(intercept = 1, as.matrix(holdout[, ..covariates]))
 q_all <- qr(x)
 q_holdout <- qr(x_holdout)
 
-y_oracle <- qnorm((rank(ablation$y) - 0.375) / (nrow(ablation) + 0.25))
-y_holdout <- qnorm((rank(holdout$y) - 0.375) / (nrow(holdout) + 0.25))
-y_surrogate <- qnorm((rank(yhat) - 0.375) / (length(yhat) + 0.25))
+y_oracle <- RankNorm(ablation$y)
+y_holdout <- RankNorm(holdout$y)
+y_surrogate <- RankNorm(yhat)
 
 snps <- seq_len(nrow(variants))
 blocks <- split(snps, ceiling(snps / 2000))
@@ -33,9 +34,9 @@ for (rate in c(0, 0.25, 0.5, 0.75, 0.9)) {
   unlabeled <- which(masked)
   imputed <- ablation$y
   imputed[masked] <- yhat[masked]
-  y_imputed <- qnorm((rank(imputed) - 0.375) / (length(imputed) + 0.25))
+  y_imputed <- RankNorm(imputed)
   y_observed <- rep(NA_real_, nrow(ablation))
-  y_observed[labeled] <- qnorm((rank(ablation$y[labeled]) - 0.375) / (length(labeled) + 0.25))
+  y_observed[labeled] <- RankNorm(ablation$y[labeled])
 
   q_labeled <- qr(x[labeled, , drop = FALSE])
   if (length(unlabeled)) {
